@@ -1,38 +1,50 @@
 import React from 'react';
 import { ValidationPanel } from './ValidationPanel';
 import { ValidationResults } from './ValidationResults';
-import type { DrawRecord, ValidationResult } from '../../core/melate.export';
+
+interface ValidationResult {
+  game: string;
+  drawDate: string;
+  myNumbers: number[];
+  actualNumbers: number[];
+  matchCount: number;
+  matches: number[];
+  prize?: string;
+}
 
 interface ValidationSectionProps {
-  importedDraws: DrawRecord[];
-  validationResults: ValidationResult[];
-  actualNumbers: number[];
-  onImportDraws: (draws: DrawRecord[]) => void;
-  onValidate: (numbers: number[]) => void;
+  validationResult: ValidationResult | null;
+  onValidate: (game: string, drawDate: string, myNumbers: number[], actualNumbers: number[]) => void;
+  onUpdateData: () => void;
+  isUpdatingData: boolean;
 }
 
 export function ValidationSection({
-  importedDraws,
-  validationResults,
-  actualNumbers,
-  onImportDraws,
+  validationResult,
   onValidate,
+  onUpdateData,
+  isUpdatingData,
 }: ValidationSectionProps): React.ReactElement {
   return (
     <>
       <div className="section-panel">
         <ValidationPanel
-          onImportDraws={onImportDraws}
           onValidate={onValidate}
-          hasImportedDraws={importedDraws.length > 0}
+          onUpdateData={onUpdateData}
+          isUpdatingData={isUpdatingData}
         />
       </div>
       
-      {validationResults.length > 0 && actualNumbers.length > 0 && (
+      {validationResult && (
         <div className="section-panel">
           <ValidationResults
-            results={validationResults}
-            actualNumbers={actualNumbers}
+            game={validationResult.game}
+            drawDate={validationResult.drawDate}
+            myNumbers={validationResult.myNumbers}
+            actualNumbers={validationResult.actualNumbers}
+            matchCount={validationResult.matchCount}
+            matches={validationResult.matches}
+            prize={validationResult.prize}
           />
         </div>
       )}

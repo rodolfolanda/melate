@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLotteryGenerator } from './hooks/useLotteryGenerator';
 import { ThemeToggle } from './components/ThemeToggle';
-import { validateDraws, type DrawRecord, type ValidationResult, type ExportMetadata } from '../core/melate.export';
+import { type ExportMetadata } from '../core/melate.export';
 import { Sidebar, type SidebarSection } from './components/Sidebar';
 import { GeneratorSection } from './components/GeneratorSection';
 import { StatisticsSection } from './components/StatisticsSection';
@@ -47,14 +47,23 @@ function createExportMetadata(state: {
   };
 }
 
+interface ValidationResult {
+  game: string;
+  drawDate: string;
+  myNumbers: number[];
+  actualNumbers: number[];
+  matchCount: number;
+  matches: number[];
+  prize?: string;
+}
+
 interface AppContentProps {
   activeSection: SidebarSection;
   state: ReturnType<typeof useLotteryGenerator>['state'];
   currentGame: { gameType?: string; max: number };
   exportMetadata: ExportMetadata;
-  importedDraws: DrawRecord[];
-  validationResults: ValidationResult[];
-  actualNumbers: number[];
+  validationResult: ValidationResult | null;
+  isUpdatingData: boolean;
   onGameChange: (game: GameKey) => void;
   onConfigChange: (config: Partial<ReturnType<typeof useLotteryGenerator>['state']['config']>) => void;
   onGenerate: () => void;
@@ -62,8 +71,8 @@ interface AppContentProps {
   onNumberToggle: (num: number) => void;
   onDateFilterPresetChange: ReturnType<typeof useLotteryGenerator>['setDateFilterPreset'];
   onCustomDateRangeChange: (range: { from: Date | null; to: Date | null }) => void;
-  onImportDraws: (draws: DrawRecord[]) => void;
-  onValidate: (nums: number[]) => void;
+  onValidate: (game: string, drawDate: string, myNumbers: number[], actualNumbers: number[]) => void;
+  onUpdateData: () => void;
 }
 
 type GameKey = 'sixFourtyNine' | 'lottoMax' | 'bcSixFourtyNine';
@@ -73,9 +82,8 @@ function AppContent({
   state,
   currentGame,
   exportMetadata,
-  importedDraws,
-  validationResults,
-  actualNumbers,
+  validationResult,
+  isUpdatingData,
   onGameChange,
   onConfigChange,
   onGenerate,
@@ -83,8 +91,8 @@ function AppContent({
   onNumberToggle,
   onDateFilterPresetChange,
   onCustomDateRangeChange,
-  onImportDraws,
   onValidate,
+  onUpdateData,
 }: AppContentProps): React.JSX.Element {
   return (
     <div className="app-content-wrapper">
@@ -119,11 +127,10 @@ function AppContent({
 
       {activeSection === 'validation' && (
         <ValidationSection
-          importedDraws={importedDraws}
-          validationResults={validationResults}
-          actualNumbers={actualNumbers}
-          onImportDraws={onImportDraws}
+          validationResult={validationResult}
           onValidate={onValidate}
+          onUpdateData={onUpdateData}
+          isUpdatingData={isUpdatingData}
         />
       )}
 
@@ -140,9 +147,8 @@ function AppContent({
 function App(): React.JSX.Element {
   const { isAuthenticated } = useAuth();
   const [activeSection, setActiveSection] = useState<SidebarSection>('generator');
-  const [importedDraws, setImportedDraws] = useState<DrawRecord[]>([]);
-  const [validationResults, setValidationResults] = useState<ValidationResult[]>([]);
-  const [actualNumbers, setActualNumbers] = useState<number[]>([]);
+  const [validationResult, setValidationResult] = useState<ValidationResult | null>(null);
+  const [isUpdatingData, setIsUpdatingData] = useState(false);
   
   const {
     state,
@@ -162,17 +168,53 @@ function App(): React.JSX.Element {
     toggleManualExclusion(number);
   };
 
-  const handleImportDraws = (draws: DrawRecord[]): void => {
-    setImportedDraws(draws);
-    setValidationResults([]);
-    setActualNumbers([]);
+  const handleValidate = (game: string, drawDate: string, myNumbers: number[], actualNumbers: number[]): void => {
+    const matches = myNumbers.filter(num => actualNumbers.includes(num));
+    const matchCount = matches.length;
+    
+    let prize: string | undefined;
+    if (matchCount === 6) prize = 'JACKPOT';
+    else if (matchCount === 5) prize = 'Second Prize';
+    else if (matchCount === 4) prize = 'Third Prize';
+    else if (matchCount === 3) prize = 'Fourth Prize';
+    else if (matchCount === 2) prize = 'Free Play';
+    
+    setValidationResult({
+      game,
+      drawDate,
+      myNumbers,
+      actualNumbers,
+      matchCount,
+      matches: matches.sort((a, b) => a - b),
+      prize,
+    });
   };
 
-  const handleValidate = (numbers: number[]): void => {
-    const generatedDraws = importedDraws.map(draw => draw.numbers);
-    const results = validateDraws(generatedDraws, numbers);
-    setValidationResults(results);
-    setActualNumbers(numbers);
+  const handleUpdateData = async (): Promise<void> => {
+    setIsUpdatingData(true);
+    try {
+      // Since this is a browser app, we can't directly run the Node.js script
+      // Instead, we'll provide instructions to the user
+      const userConfirmed = confirm(
+        'To update the lottery data:\n\n' +
+        '1. Open a terminal\n' +
+        '2. Run: npm run update:data\n' +
+        '3. Refresh this page\n\n' +
+        'Would you like to see these instructions again?'
+      );
+      
+      if (userConfirmed) {
+        alert(
+          '📋 Copy this command:\n\n' +
+          'npm run update:data\n\n' +
+          '💡 Tip: You can also run this from VS Code\'s terminal'
+        );
+      }
+    } catch (error) {
+      console.error('Error:', error);
+    } finally {
+      setIsUpdatingData(false);
+    }
   };
 
   const exportMetadata = createExportMetadata(state, currentGame.gameType ?? 'Unknown');
@@ -198,9 +240,8 @@ function App(): React.JSX.Element {
           state={state}
           currentGame={currentGame}
           exportMetadata={exportMetadata}
-          importedDraws={importedDraws}
-          validationResults={validationResults}
-          actualNumbers={actualNumbers}
+          validationResult={validationResult}
+          isUpdatingData={isUpdatingData}
           onGameChange={setSelectedGame}
           onConfigChange={updateConfig}
           onGenerate={(): void => { void generateNumbers(); }}
@@ -208,8 +249,8 @@ function App(): React.JSX.Element {
           onNumberToggle={handleNumberToggle}
           onDateFilterPresetChange={setDateFilterPreset}
           onCustomDateRangeChange={setCustomDateRange}
-          onImportDraws={handleImportDraws}
           onValidate={handleValidate}
+          onUpdateData={handleUpdateData}
         />
       </div>
     </div>
