@@ -39,9 +39,9 @@ const DATA_SOURCES: LotteryDataSource[] = [
   },
   {
     name: 'BC/49',
-    url: 'https://www.playnow.com/resources/documents/downloadable-numbers/649.zip',
+    url: 'https://www.playnow.com/resources/documents/downloadable-numbers/BC49.zip',
     outputFile: 'data/BC49.csv',
-    csvFileName: '649.csv', // BC49 uses same data as 649
+    csvFileName: 'BC49.csv',
   },
 ];
 

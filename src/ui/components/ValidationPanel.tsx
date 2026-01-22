@@ -1,209 +1,188 @@
-import React, { useState, useRef } from 'react';
-import { parseCSV, type DrawRecord } from '../../core/melate.export';
+import React, { useState } from 'react';
 
 interface ValidationPanelProps {
-  onImportDraws: (draws: DrawRecord[]) => void;
-  onValidate: (actualResults: number[]) => void;
-  hasImportedDraws: boolean;
+  onValidate: (game: string, drawDate: string, myNumbers: number[], actualNumbers: number[]) => void;
+  onUpdateData: () => void;
+  isUpdatingData: boolean;
 }
 
-function validateNumbers(input: string): { valid: boolean; numbers?: number[]; error?: string } {
+type GameType = '649' | 'LOTTOMAX' | 'BC49';
+
+const GAMES: Array<{ value: GameType; label: string }> = [
+  { value: '649', label: 'Lotto 6/49' },
+  { value: 'LOTTOMAX', label: 'Lotto Max' },
+  { value: 'BC49', label: 'BC/49' },
+];
+
+function parseNumbers(input: string): number[] | null {
   const numbers = input
     .split(/[,\s|]+/)
     .map(n => n.trim())
     .filter(n => n !== '')
     .map(n => parseInt(n, 10));
 
-  if (numbers.length !== 6) {
-    return { valid: false, error: 'Please enter exactly 6 numbers' };
-  }
+  if (numbers.length !== 6) return null;
+  if (numbers.some(n => isNaN(n) || n < 1 || n > 49)) return null;
+  if (new Set(numbers).size !== 6) return null;
 
-  if (numbers.some(n => isNaN(n) || n < 1 || n > 49)) {
-    return { valid: false, error: 'All numbers must be between 1 and 49' };
-  }
-
-  if (new Set(numbers).size !== 6) {
-    return { valid: false, error: 'Numbers must be unique' };
-  }
-
-  return { valid: true, numbers: numbers.sort((a, b) => a - b) };
+  return numbers.sort((a, b) => a - b);
 }
 
-interface FileImportSectionProps {
-  fileInputRef: React.RefObject<HTMLInputElement | null>;
-  importedFileName: string;
-  importError: string;
-  hasImportedDraws: boolean;
-  onFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  onClear: () => void;
-}
-
-function FileImportSection({ fileInputRef, importedFileName, importError, hasImportedDraws, onFileChange, onClear }: FileImportSectionProps): React.ReactElement {
-  return (
-    <div className="validation-section">
-      <h3>Step 1: Import Your Draws</h3>
-      <p className="help-text">Upload a previously exported CSV file</p>
-      
-      <div className="file-import-container">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".csv"
-          onChange={onFileChange}
-          className="file-input"
-          id="csv-file-input"
-        />
-        <label htmlFor="csv-file-input" className="file-input-label">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-          </svg>
-          {importedFileName || 'Choose CSV file'}
-        </label>
-        
-        {importedFileName && (
-          <button onClick={onClear} className="clear-import-btn" title="Clear import">
-            ✕
-          </button>
-        )}
-      </div>
-
-      {importError && <div className="error-message">{importError}</div>}
-      {hasImportedDraws && !importError && (
-        <div className="success-message">✓ Draws imported successfully</div>
-      )}
-    </div>
-  );
-}
-
-interface ValidationInputSectionProps {
-  actualNumbers: string;
-  validationError: string;
-  onNumbersChange: (value: string) => void;
-  onValidate: () => void;
-}
-
-function ValidationInputSection({ actualNumbers, validationError, onNumbersChange, onValidate }: ValidationInputSectionProps): React.ReactElement {
-  return (
-    <div className="validation-section">
-      <h3>Step 2: Enter Actual Results</h3>
-      <p className="help-text">Enter the 6 winning numbers from the official draw (separated by commas, spaces, or pipes)</p>
-      
-      <div className="validation-input-container">
-        <input
-          type="text"
-          value={actualNumbers}
-          onChange={(e) => onNumbersChange(e.target.value)}
-          placeholder="e.g., 5, 12, 23, 34, 41, 49"
-          className="validation-input"
-        />
-        <button 
-          onClick={onValidate} 
-          className="validate-btn"
-          disabled={!actualNumbers.trim()}
-        >
-          Validate
-        </button>
-      </div>
-
-      {validationError && <div className="error-message">{validationError}</div>}
-    </div>
-  );
-}
-
-export function ValidationPanel({ onImportDraws, onValidate, hasImportedDraws }: ValidationPanelProps): React.ReactElement {
+export function ValidationPanel({ onValidate, onUpdateData, isUpdatingData }: ValidationPanelProps): React.ReactElement {
+  const [selectedGame, setSelectedGame] = useState<GameType>('649');
+  const [drawDate, setDrawDate] = useState<string>('');
+  const [myNumbers, setMyNumbers] = useState<string>('');
   const [actualNumbers, setActualNumbers] = useState<string>('');
-  const [importError, setImportError] = useState<string>('');
-  const [validationError, setValidationError] = useState<string>('');
-  const [importedFileName, setImportedFileName] = useState<string>('');
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handleFileImport = (event: React.ChangeEvent<HTMLInputElement>): void => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    setImportError('');
-    setImportedFileName(file.name);
-
-    const reader = new FileReader();
-    reader.onload = (e): void => {
-      try {
-        const content = e.target?.result as string;
-        const draws = parseCSV(content);
-        
-        if (draws.length === 0) {
-          setImportError('No valid draws found in CSV file');
-          return;
-        }
-
-        onImportDraws(draws);
-        setImportError('');
-      } catch (error) {
-        setImportError(`Failed to parse CSV: ${error instanceof Error ? error.message : 'Unknown error'}`);
-      }
-    };
-
-    reader.onerror = (): void => {
-      setImportError('Failed to read file');
-    };
-
-    reader.readAsText(file);
-  };
+  const [error, setError] = useState<string>('');
 
   const handleValidate = (): void => {
-    setValidationError('');
+    setError('');
 
-    const result = validateNumbers(actualNumbers);
-    
-    if (!result.valid || !result.numbers) {
-      setValidationError(result.error ?? 'Invalid numbers');
+    // Validate draw date
+    if (!drawDate) {
+      setError('Please select a draw date');
       return;
     }
 
-    onValidate(result.numbers);
-    setValidationError('');
+    // Validate my numbers
+    const myNumbersArray = parseNumbers(myNumbers);
+    if (!myNumbersArray) {
+      setError('Your numbers must be 6 unique numbers between 1 and 49');
+      return;
+    }
+
+    // Validate actual numbers
+    const actualNumbersArray = parseNumbers(actualNumbers);
+    if (!actualNumbersArray) {
+      setError('Winning numbers must be 6 unique numbers between 1 and 49');
+      return;
+    }
+
+    onValidate(selectedGame, drawDate, myNumbersArray, actualNumbersArray);
   };
 
-  const handleClearImport = (): void => {
-    setImportedFileName('');
-    setImportError('');
+  const handleClear = (): void => {
+    setMyNumbers('');
     setActualNumbers('');
-    setValidationError('');
-    onImportDraws([]); // Notify parent to clear imported draws
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+    setDrawDate('');
+    setError('');
   };
 
   return (
     <div className="validation-panel">
-      <h2>🎯 Validate Your Draws</h2>
-      
-      <FileImportSection
-        fileInputRef={fileInputRef}
-        importedFileName={importedFileName}
-        importError={importError}
-        hasImportedDraws={hasImportedDraws}
-        onFileChange={handleFileImport}
-        onClear={handleClearImport}
-      />
+      <div className="validation-header">
+        <h2>🎯 Check Your Numbers</h2>
+        <button 
+          onClick={onUpdateData} 
+          className="update-data-btn"
+          disabled={isUpdatingData}
+          title="Update lottery data from BCLC"
+        >
+          {isUpdatingData ? (
+            <>
+              <span className="spinner">⟳</span> Updating...
+            </>
+          ) : (
+            <>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Update Data
+            </>
+          )}
+        </button>
+      </div>
 
-      {hasImportedDraws && (
-        <ValidationInputSection
-          actualNumbers={actualNumbers}
-          validationError={validationError}
-          onNumbersChange={setActualNumbers}
-          onValidate={handleValidate}
-        />
-      )}
+      <div className="validation-form">
+        {/* Game Selection */}
+        <div className="form-group">
+          <label htmlFor="game-select">Lottery Game</label>
+          <select 
+            id="game-select"
+            value={selectedGame} 
+            onChange={(e) => setSelectedGame(e.target.value as GameType)}
+            className="game-select"
+          >
+            {GAMES.map(game => (
+              <option key={game.value} value={game.value}>
+                {game.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Draw Date */}
+        <div className="form-group">
+          <label htmlFor="draw-date">Draw Date</label>
+          <input
+            id="draw-date"
+            type="date"
+            value={drawDate}
+            onChange={(e) => setDrawDate(e.target.value)}
+            className="date-input"
+            max={new Date().toISOString().split('T')[0]}
+          />
+        </div>
+
+        {/* My Numbers */}
+        <div className="form-group">
+          <label htmlFor="my-numbers">Your Numbers</label>
+          <input
+            id="my-numbers"
+            type="text"
+            value={myNumbers}
+            onChange={(e) => setMyNumbers(e.target.value)}
+            placeholder="e.g., 5, 12, 23, 34, 41, 49"
+            className="numbers-input"
+          />
+          <p className="help-text">Enter the 6 numbers you played (separated by commas or spaces)</p>
+        </div>
+
+        {/* Actual Winning Numbers */}
+        <div className="form-group">
+          <label htmlFor="actual-numbers">Winning Numbers</label>
+          <input
+            id="actual-numbers"
+            type="text"
+            value={actualNumbers}
+            onChange={(e) => setActualNumbers(e.target.value)}
+            placeholder="e.g., 3, 15, 28, 32, 44, 48"
+            className="numbers-input"
+          />
+          <p className="help-text">Enter the official winning numbers from the draw</p>
+        </div>
+
+        {/* Error Message */}
+        {error && <div className="error-message">{error}</div>}
+
+        {/* Action Buttons */}
+        <div className="form-actions">
+          <button 
+            onClick={handleValidate} 
+            className="validate-btn"
+            disabled={!drawDate || !myNumbers.trim() || !actualNumbers.trim()}
+          >
+            Check Numbers
+          </button>
+          <button 
+            onClick={handleClear} 
+            className="clear-btn"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
 
       <div className="validation-instructions">
-        <h4>How it works:</h4>
+        <h4>How to use:</h4>
         <ol>
-          <li>Import a CSV file you previously exported from this app</li>
-          <li>Enter the actual winning numbers from the lottery draw</li>
-          <li>Click "Validate" to see which of your draws matched</li>
-          <li>View statistics on your best draws and total prizes</li>
+          <li>Select your lottery game from the dropdown</li>
+          <li>Choose the draw date you want to check</li>
+          <li>Enter the numbers you played</li>
+          <li>Enter the official winning numbers</li>
+          <li>Click "Check Numbers" to see if you won</li>
         </ol>
+        <p className="help-text">💡 Tip: Click "Update Data" to get the latest results from BCLC</p>
       </div>
     </div>
   );
