@@ -123,7 +123,7 @@ describe('melate.numbers.browser', () => {
       
       const result = generateRandomNumbers(config, [], [], 0, { 
         weightRange, 
-        maxAttempts: 100 
+        maxAttempts: 100, 
       });
 
       expect(result).toHaveLength(6);

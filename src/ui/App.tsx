@@ -190,7 +190,7 @@ function App(): React.JSX.Element {
     });
   };
 
-  const handleUpdateData = async (): Promise<void> => {
+  const handleUpdateData = (): void => {
     setIsUpdatingData(true);
     try {
       // Since this is a browser app, we can't directly run the Node.js script
@@ -200,14 +200,14 @@ function App(): React.JSX.Element {
         '1. Open a terminal\n' +
         '2. Run: npm run update:data\n' +
         '3. Refresh this page\n\n' +
-        'Would you like to see these instructions again?'
+        'Would you like to see these instructions again?',
       );
       
       if (userConfirmed) {
         alert(
           '📋 Copy this command:\n\n' +
           'npm run update:data\n\n' +
-          '💡 Tip: You can also run this from VS Code\'s terminal'
+          '💡 Tip: You can also run this from VS Code\'s terminal',
         );
       }
     } catch (error) {
