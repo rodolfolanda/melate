@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { generateRandomNumbers, games, get649CsvData, getLottoMaxCsvData, getBC49CsvData, calculateWeight, getDefaultWeightRange } from '../core/melate.numbers.browser';
+import { describe, it, expect, vi } from 'vitest';
+import { generateRandomNumbers, games, calculateWeight, getDefaultWeightRange } from '../core/melate.numbers.browser';
 
 describe('melate.numbers.browser', () => {
   describe('generateRandomNumbers', () => {
