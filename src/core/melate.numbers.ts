@@ -53,7 +53,7 @@ function generateRandomNumbers(
   existingSets: number[][],
   exclude: number[],
   threshold = 0,
-  options?: GenerateOptions
+  options?: GenerateOptions,
 ): number[] {
   const { min, max, count } = config;
   const maxAttempts = options?.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;

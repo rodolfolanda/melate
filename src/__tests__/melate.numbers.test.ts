@@ -166,7 +166,7 @@ describe('melate.numbers', () => {
       // Should not throw even with impossible weight range
       const result = generateRandomNumbers(config, [], [], 0, { 
         weightRange, 
-        maxAttempts: 100 
+        maxAttempts: 100, 
       });
 
       expect(result).toHaveLength(6);

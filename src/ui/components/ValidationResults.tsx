@@ -11,7 +11,7 @@ interface ValidationResultsProps {
   prize?: string;
 }
 
-function getPrizeMessage(matchCount: number, prize?: string): { text: string; emoji: string; className: string } {
+function getPrizeMessage(matchCount: number): { text: string; emoji: string; className: string } {
   if (matchCount === 6) {
     return { text: 'JACKPOT! You matched all 6 numbers!', emoji: '🎉', className: 'jackpot' };
   } else if (matchCount === 5) {
@@ -34,9 +34,9 @@ export function ValidationResults({
   actualNumbers, 
   matchCount, 
   matches,
-  prize 
+  // prize prop available for future use if needed
 }: ValidationResultsProps): React.ReactElement {
-  const prizeInfo = getPrizeMessage(matchCount, prize);
+  const prizeInfo = getPrizeMessage(matchCount);
 
   return (
     <div className="validation-results">

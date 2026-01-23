@@ -15,7 +15,7 @@ async function getDrawFor(
   exclude: number[],
   threshold: number,
   warmUp: number,
-  options?: GenerateOptions
+  options?: GenerateOptions,
 ): Promise<number[]> {
   // Pre-load data (for potential future use with historical analysis)
   await dataFetcher();

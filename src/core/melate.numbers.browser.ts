@@ -51,15 +51,17 @@ function generateRandomNumbers(
   existingSets: number[][],
   exclude: number[],
   threshold = 0,
-  options?: GenerateOptions
+  options?: GenerateOptions,
 ): number[] {
   const { min, max, count } = config;
   let numbers: number[] = [];
   let attempts = 0;
-  const maxAttempts = options?.maxAttempts ?? 10000;
+  const DEFAULT_MAX_ATTEMPTS = 10000;
+  const maxAttempts = options?.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
   const maxInnerAttempts = 1000;
+  let continueLoop = true;
   
-  do {
+  while (continueLoop) {
     numbers = [];
     let innerAttempts = 0;
     while (numbers.length < count) {
@@ -77,7 +79,7 @@ function generateRandomNumbers(
     
     if (attempts > maxAttempts) {
       console.warn('Max attempts reached, returning current set');
-      break;
+      continueLoop = false;
     }
 
     // Check uniqueness
@@ -91,8 +93,8 @@ function generateRandomNumbers(
     }
 
     // All checks passed
-    break;
-  } while (true);
+    continueLoop = false;
+  }
   
   return numbers;
 }
