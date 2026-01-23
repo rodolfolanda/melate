@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { generateRandomNumbers } from '../core/melate.numbers.browser';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { generateRandomNumbers, games, get649CsvData, getLottoMaxCsvData, getBC49CsvData, calculateWeight, getDefaultWeightRange } from '../core/melate.numbers.browser';
 
 describe('melate.numbers.browser', () => {
   describe('generateRandomNumbers', () => {
@@ -99,7 +99,85 @@ describe('melate.numbers.browser', () => {
       expect(result.every(num => num >= 1 && num <= 50)).toBe(true);
       expect(result.every(num => !exclude.includes(num))).toBe(true);
     });
+
+    it('should filter by weight range when options provided', () => {
+      const config = { min: 1, max: 49, count: 6 };
+      const weightRange = { min: 100, max: 200, average: 150, percentage: 33 };
+
+      // Run multiple times to ensure weight filtering works
+      for (let i = 0; i < 10; i++) {
+        const result = generateRandomNumbers(config, [], [], 0, { weightRange });
+        const weight = calculateWeight(result);
+        
+        expect(weight).toBeGreaterThanOrEqual(100);
+        expect(weight).toBeLessThanOrEqual(200);
+      }
+    });
+
+    it('should respect maxAttempts option and warn when exceeded', () => {
+      const config = { min: 1, max: 10, count: 6 };
+      // Use very restrictive weight range that's impossible
+      const weightRange = { min: 1, max: 5, average: 3, percentage: 10 };
+
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      
+      const result = generateRandomNumbers(config, [], [], 0, { 
+        weightRange, 
+        maxAttempts: 100 
+      });
+
+      expect(result).toHaveLength(6);
+      expect(warnSpy).toHaveBeenCalledWith('Max attempts reached, returning current set');
+      
+      warnSpy.mockRestore();
+    });
   });
 
+  describe('games configuration', () => {
+    it('should have correct 6/49 game config', () => {
+      expect(games.sixFourtyNine).toEqual({
+        min: 1,
+        max: 49,
+        count: 6,
+        filePath: 'data/649.csv',
+        gameType: '6/49',
+      });
+    });
+
+    it('should have correct Lotto Max game config', () => {
+      expect(games.lottoMax).toEqual({
+        min: 1,
+        max: 50,
+        count: 7,
+        filePath: 'data/LOTTOMAX.csv',
+        gameType: 'Lotto Max',
+      });
+    });
+
+    it('should have correct BC49 game config', () => {
+      expect(games.bcSixFourtyNine).toEqual({
+        min: 1,
+        max: 49,
+        count: 6,
+        filePath: 'data/BC49.csv',
+        gameType: 'BC 49',
+      });
+    });
+  });
+
+  describe('re-exported functions', () => {
+    it('calculateWeight should be exported and work', () => {
+      expect(calculateWeight([1, 2, 3, 4, 5, 6])).toBe(21);
+      expect(calculateWeight([10, 20, 30, 40, 45, 49])).toBe(194);
+    });
+
+    it('getDefaultWeightRange should be exported and work', () => {
+      const range = getDefaultWeightRange('6/49');
+      expect(range).not.toBeNull();
+      if (range) {
+        expect(range.average).toBe(152);
+      }
+    });
+  });
 });
 

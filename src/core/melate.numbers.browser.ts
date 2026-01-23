@@ -1,4 +1,5 @@
 import { processCsvFileBrowser } from './melate.history.browser';
+import { WeightRange, isValidWeight, calculateWeight, getDefaultWeightRange } from './melate.weight';
 
 let csvDataFor649: Promise<number[][]> | null = null;
 let csvDataForLottoMax: Promise<number[][]> | null = null;
@@ -16,6 +17,11 @@ interface GameConfig {
     count: number;
     filePath: string
     gameType?: string
+}
+
+interface GenerateOptions {
+  weightRange?: WeightRange;
+  maxAttempts?: number;
 }
 
 function get649CsvData(): Promise<number[][]> {
@@ -40,11 +46,17 @@ function isUniqueSet(numbers: number[], existingSets: number[][], threshold = 0)
   });
 }
 
-function generateRandomNumbers(config: { min: number, max: number, count: number }, existingSets: number[][], exclude: number[], threshold = 0): number[] {
+function generateRandomNumbers(
+  config: { min: number, max: number, count: number },
+  existingSets: number[][],
+  exclude: number[],
+  threshold = 0,
+  options?: GenerateOptions
+): number[] {
   const { min, max, count } = config;
   let numbers: number[] = [];
   let attempts = 0;
-  const maxAttempts = 10000;
+  const maxAttempts = options?.maxAttempts ?? 10000;
   const maxInnerAttempts = 1000;
   
   do {
@@ -62,13 +74,28 @@ function generateRandomNumbers(config: { min: number, max: number, count: number
     }
     numbers.sort((a, b) => a - b);
     attempts++;
+    
     if (attempts > maxAttempts) {
       console.warn('Max attempts reached, returning current set');
       break;
     }
-  } while (!isUniqueSet(numbers, existingSets, threshold));
+
+    // Check uniqueness
+    if (!isUniqueSet(numbers, existingSets, threshold)) {
+      continue;
+    }
+
+    // Check weight range if specified
+    if (options?.weightRange && !isValidWeight(numbers, options.weightRange)) {
+      continue;
+    }
+
+    // All checks passed
+    break;
+  } while (true);
+  
   return numbers;
 }
 
-export { generateRandomNumbers, games, get649CsvData, getLottoMaxCsvData, getBC49CsvData };
-export type { GameConfig };
+export { generateRandomNumbers, games, get649CsvData, getLottoMaxCsvData, getBC49CsvData, calculateWeight, getDefaultWeightRange };
+export type { GameConfig, GenerateOptions, WeightRange };

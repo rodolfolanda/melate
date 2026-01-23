@@ -5,7 +5,11 @@ import {
   getLottoMaxCsvData, 
   getBC49CsvData,
   generateRandomNumbers,
+  calculateWeight,
+  getDefaultWeightRange,
   type GameConfig,
+  type GenerateOptions,
+  type WeightRange,
 } from '../../core/melate.numbers.browser';
 import { 
   getLastXNumbers, 
@@ -31,6 +35,7 @@ type GameKey = 'sixFourtyNine' | 'lottoMax' | 'bcSixFourtyNine';
 interface GeneratedSet {
   id: string;
   numbers: number[];
+  weight: number;
   timestamp: Date;
   gameName: string;
 }
@@ -42,6 +47,7 @@ interface LotteryConfig {
   threshold: number;
   warmUpIterations: number;
   warmUpOnce: boolean; // true = warm up once (fast), false = warm up per draw (slower but more random)
+  weightPercentage: number; // 0 = disabled, 10-50 = ±percentage from average weight
 }
 
 interface LotteryState {
@@ -60,6 +66,7 @@ interface LotteryState {
   filteredDraws: LotteryDraw[];
   minDate: Date | null;
   maxDate: Date | null;
+  currentWeightRange: WeightRange | null;
 }
 
 const DEFAULT_CONFIG: LotteryConfig = {
@@ -69,6 +76,7 @@ const DEFAULT_CONFIG: LotteryConfig = {
   threshold: 2,
   warmUpIterations: 100,
   warmUpOnce: true, // Default to better performance
+  weightPercentage: 40, // Default to ±40% from average (covers ~94% of historical draws)
 };
 
 function getDataFetcherForGame(gameKey: GameKey): () => Promise<number[][]> {
@@ -89,13 +97,14 @@ function generateSingleDraw(
   exclude: number[],
   threshold: number,
   warmUp: number,
+  options?: GenerateOptions,
 ): number[] {
   // During warm-up, we don't need to check for uniqueness - just randomize
   // Only the final draw needs uniqueness checking
   let result: number[] = [];
   
   for (let i = 0; i <= warmUp; i++) {
-    result = generateRandomNumbers(game, [], exclude, threshold);
+    result = generateRandomNumbers(game, [], exclude, threshold, options);
   }
 
   return result;
@@ -130,6 +139,7 @@ export function useLotteryGenerator(): {
     filteredDraws: [],
     minDate: null,
     maxDate: null,
+    currentWeightRange: null,
   });
 
   // Load historical data whenever the game changes
@@ -237,6 +247,13 @@ export function useLotteryGenerator(): {
       const bottomNumbers = getLastXNumbers(numberCounts, state.config.excludeBottom);
       const excludeNumbers = [...topNumbers, ...bottomNumbers];
 
+      // Determine weight range if enabled
+      let weightRange: WeightRange | undefined;
+      if (state.config.weightPercentage > 0 && game.gameType) {
+        weightRange = getDefaultWeightRange(game.gameType, state.config.weightPercentage) ?? undefined;
+      }
+      const generateOptions: GenerateOptions | undefined = weightRange ? { weightRange } : undefined;
+
       // Generate multiple draws with chosen warm-up strategy
       const draws: number[][] = [];
       
@@ -244,12 +261,12 @@ export function useLotteryGenerator(): {
         // Strategy 1: Warm up once, then generate all draws (faster)
         // Do the warm-up iterations first to "randomize" the RNG
         for (let i = 0; i < state.config.warmUpIterations; i++) {
-          generateRandomNumbers(game, [], excludeNumbers, state.config.threshold);
+          generateRandomNumbers(game, [], excludeNumbers, state.config.threshold, generateOptions);
         }
         
         // Now generate all draws without additional warm-up
         for (let i = 0; i < state.config.numberOfDraws; i++) {
-          const draw = generateRandomNumbers(game, draws, excludeNumbers, state.config.threshold);
+          const draw = generateRandomNumbers(game, draws, excludeNumbers, state.config.threshold, generateOptions);
           draws.push(draw);
         }
       } else {
@@ -260,15 +277,17 @@ export function useLotteryGenerator(): {
             excludeNumbers,
             state.config.threshold,
             state.config.warmUpIterations,
+            generateOptions,
           );
           draws.push(draw);
         }
       }
 
-      // Add to history
+      // Add to history with weight
       const newHistoryEntries: GeneratedSet[] = draws.map(numbers => ({
         id: `${Date.now()}-${Math.random()}`,
         numbers,
+        weight: calculateWeight(numbers),
         timestamp: new Date(),
         gameName: game.gameType ?? 'Unknown',
       }));
@@ -279,6 +298,7 @@ export function useLotteryGenerator(): {
         history: [...newHistoryEntries, ...prev.history],
         historicalData,
         excludedNumbers: excludeNumbers,
+        currentWeightRange: weightRange ?? null,
         isGenerating: false,
         error: null,
       }));

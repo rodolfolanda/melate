@@ -3,6 +3,7 @@ import React from 'react';
 interface GeneratedSet {
   id: string;
   numbers: number[];
+  weight: number;
   timestamp: Date;
   gameName: string;
 }
@@ -43,6 +44,7 @@ export function GeneratedHistory({ history, onClear }: GeneratedHistoryProps): R
           <div key={entry.id} className="history-entry">
             <div className="history-entry-header">
               <span className="history-entry-game">{entry.gameName}</span>
+              <span className="history-entry-weight">⚖️ {entry.weight}</span>
               <span className="history-entry-time">
                 {entry.timestamp.toLocaleTimeString()}
               </span>

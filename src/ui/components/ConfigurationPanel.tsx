@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getDefaultWeightRange } from '../../core/melate.weight';
 
 interface ConfigurationPanelProps {
   config: {
@@ -8,16 +9,24 @@ interface ConfigurationPanelProps {
     threshold: number;
     warmUpIterations: number;
     warmUpOnce: boolean;
+    weightPercentage: number;
   };
   onConfigChange: (config: Partial<ConfigurationPanelProps['config']>) => void;
+  gameType?: string;
 }
 
 // eslint-disable-next-line max-lines-per-function
 export function ConfigurationPanel({ 
   config, 
   onConfigChange,
+  gameType,
 }: ConfigurationPanelProps): React.JSX.Element {
   const [showAdvanced, setShowAdvanced] = useState(false);
+
+  // Calculate weight range for display
+  const weightRange = gameType && config.weightPercentage > 0 
+    ? getDefaultWeightRange(gameType, config.weightPercentage) 
+    : null;
 
   return (
     <div className="config-panel">
@@ -53,6 +62,33 @@ export function ConfigurationPanel({
           className="config-slider"
         />
         <span className="config-value">{config.excludeBottom}</span>
+      </div>
+
+      <div className="config-group">
+        <label htmlFor="weight-filter" className="config-label">
+          Weight Filter {config.weightPercentage > 0 ? `±${config.weightPercentage}%` : 'Off'}
+        </label>
+        <input
+          id="weight-filter"
+          type="range"
+          min="0"
+          max="50"
+          step="10"
+          value={config.weightPercentage}
+          onChange={(e): void => onConfigChange({ weightPercentage: Number(e.target.value) })}
+          className="config-slider"
+        />
+        <span className="config-value">{config.weightPercentage === 0 ? 'Off' : `±${config.weightPercentage}%`}</span>
+        {weightRange && (
+          <p className="config-hint">
+            Sum range: {weightRange.min}-{weightRange.max} (avg {weightRange.average})
+          </p>
+        )}
+        {config.weightPercentage === 0 && (
+          <p className="config-hint">
+            No weight filtering - all sums allowed
+          </p>
+        )}
       </div>
 
       <button
