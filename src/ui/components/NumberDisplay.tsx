@@ -31,8 +31,17 @@ export function NumberDisplay({ numbers, gameName, weightRange }: NumberDisplayP
         Generated Numbers for {gameName}
       </h2>
       {weightRange && (
-        <p className="number-display-weight-info">
-          Weight filter: {weightRange.min}-{weightRange.max} (±{weightRange.percentage}% from avg {weightRange.average})
+        <p
+          className="number-display-weight-info"
+          aria-label={`Weight filter range from ${weightRange.min} to ${weightRange.max}, plus or minus ${weightRange.percentage} percent from an average of ${weightRange.average}.`}
+        >
+          Weight filter:{' '}
+          <code>
+            {weightRange.min}-{weightRange.max}
+          </code>{' '}
+          (
+          <code>±{weightRange.percentage}%</code> from avg{' '}
+          <code>{weightRange.average}</code>)
         </p>
       )}
       <div className="number-display-sets">
