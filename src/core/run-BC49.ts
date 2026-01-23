@@ -11,7 +11,9 @@ const threshold = 2;
 const warmUp = 100;
 const howManyDraws = 10;
 
-// Weight filter: ±40% from average weight (covers ~93% of historical draws)
+// Weight filter: ±40% from average weight.
+// Note: The ~93% coverage figure is an approximate, empirically measured value for BC49
+// and may differ from coverage percentages reported for other lottery types.
 const playOptions: PlayOptions = {
   weightPercentage: 40,  // Use 0 to disable weight filtering
 };
