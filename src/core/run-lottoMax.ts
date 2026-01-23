@@ -11,7 +11,7 @@ const threshold = 2;
 const warmUp = 100;
 const howManyDraws = 1;
 
-// Weight filter: ±40% from average weight (covers ~96% of historical draws)
+// Weight filter: ±40% from average weight (covers ~94% of historical draws)
 const playOptions: PlayOptions = {
   weightPercentage: 40,  // Use 0 to disable weight filtering
 };
