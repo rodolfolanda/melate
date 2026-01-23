@@ -80,7 +80,6 @@ function generateRandomNumbers(
     if (attempts > maxAttempts) {
       console.warn('Max attempts reached, returning current set');
       continueLoop = false;
-      continue;
     }
 
     // Check uniqueness
