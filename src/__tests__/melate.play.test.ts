@@ -134,6 +134,7 @@ data,1,2,5`;
         expect.any(Array), // Now receives sliding window of recent results
         expect.arrayContaining([1, 2, 3, 4]), // Should exclude both top and bottom
         expect.any(Number),
+        undefined, // optional weight options
       );
     });
 
@@ -216,6 +217,7 @@ data,1,2,5`;
         [],
         expect.any(Array),
         threshold,
+        undefined, // optional weight options
       );
     });
 
@@ -261,7 +263,7 @@ data,1,2,5`;
 
       // Verify empty exclusion array was passed
       // Note: Second parameter is now empty array (no uniqueness checking during warmup)
-      expect(generateSpy).toHaveBeenCalledWith(mockGame, [], [], expect.any(Number));
+      expect(generateSpy).toHaveBeenCalledWith(mockGame, [], [], expect.any(Number), undefined);
     });
 
     it('should handle multiple draws correctly', async () => {
@@ -295,8 +297,8 @@ data,1,2,5`;
       expect(consoleLogSpy).toHaveBeenCalledWith(
         'Generated numbers for Multiple Draws Test game:',
       );
-      // Each draw logs its numbers
-      expect(consoleLogSpy).toHaveBeenCalledWith([1, 2, 3, 4, 5, 6]);
+      // Each draw logs its numbers with weight
+      expect(consoleLogSpy).toHaveBeenCalledWith([1, 2, 3, 4, 5, 6], '(weight: 21)');
       expect(mockCsvDataForGame).toHaveBeenCalledTimes(numberOfDraws);
     });
 

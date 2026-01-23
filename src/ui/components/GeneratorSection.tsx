@@ -6,6 +6,7 @@ import { GenerateButton } from './GenerateButton';
 import { ExportButton } from './ExportButton';
 import { GeneratedHistory } from './GeneratedHistory';
 import type { ExportMetadata } from '../../core/melate.export';
+import type { WeightRange } from '../../core/melate.weight';
 
 interface GeneratorSectionProps {
   state: {
@@ -17,16 +18,19 @@ interface GeneratorSectionProps {
       threshold: number;
       warmUpIterations: number;
       warmUpOnce: boolean;
+      weightPercentage: number;
     };
     generatedNumbers: number[][];
     history: {
       id: string;
       numbers: number[];
+      weight: number;
       timestamp: Date;
       gameName: string;
     }[];
     isGenerating: boolean;
     error: string | null;
+    currentWeightRange: WeightRange | null;
   };
   currentGameName: string;
   onGameChange: (game: 'sixFourtyNine' | 'lottoMax' | 'bcSixFourtyNine') => void;
@@ -37,6 +41,7 @@ interface GeneratorSectionProps {
     threshold: number;
     warmUpIterations: number;
     warmUpOnce: boolean;
+    weightPercentage: number;
   }>) => void;
   onGenerate: () => void;
   onClearHistory: () => void;
@@ -92,6 +97,7 @@ export function GeneratorSection({
               <ConfigurationPanel
                 config={state.config}
                 onConfigChange={onConfigChange}
+                gameType={currentGameName}
               />
             </div>
           )}
@@ -115,6 +121,7 @@ export function GeneratorSection({
         <NumberDisplay 
           numbers={state.generatedNumbers}
           gameName={currentGameName}
+          weightRange={state.currentWeightRange}
         />
         
         {state.error && (
