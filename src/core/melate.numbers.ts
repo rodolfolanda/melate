@@ -85,8 +85,8 @@ function generateRandomNumbers(
     break;
   } while (attempts < maxAttempts);
 
-  // If we hit max attempts, return the last generated numbers
-  // (this prevents infinite loops with very restrictive filters)
+  // If we hit max attempts, return the last generated numbers.
+  // This is a fallback when filters are too restrictive to find a valid set within the attempt limit.
   return numbers;
 }
 
