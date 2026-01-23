@@ -19,7 +19,7 @@ describe('melate.numbers', () => {
         min: 1,
         max: 50,
         count: 7,
-        filePath: 'data/lottomax.csv',
+        filePath: 'data/LOTTOMAX.csv',
         gameType: 'Lotto Max',
       });
     });

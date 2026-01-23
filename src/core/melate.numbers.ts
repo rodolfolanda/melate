@@ -7,7 +7,7 @@ let csvDataForBC49: Promise<number[][]> | null = null;
 
 const games: { [game: string]: GameConfig } = {
   sixFourtyNine: { min: 1, max: 49, count: 6, filePath: 'data/649.csv', gameType: '6/49' },
-  lottoMax: { min: 1, max: 50, count: 7, filePath: 'data/lottomax.csv', gameType: 'Lotto Max' },
+  lottoMax: { min: 1, max: 50, count: 7, filePath: 'data/LOTTOMAX.csv', gameType: 'Lotto Max' },
   bcSixFourtyNine: { min: 1, max: 49, count: 6, filePath: 'data/BC49.csv', gameType: 'BC 49' },   
 };
 
